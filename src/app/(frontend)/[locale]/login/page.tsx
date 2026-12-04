@@ -36,11 +36,11 @@ export default async function LoginPage({
 
         <LoginForm locale={locale} />
 
-        <div className="mt-6 text-center">
-          <Link
-            href={`/${locale}/register`}
-            className="text-gray-500 hover:underline"
-          >
+        <div className="mt-6 flex flex-col items-center gap-3 text-center">
+          <Link href={`/${locale}/forgot-password`} className="text-gray-500 hover:underline">
+            Forgot password?
+          </Link>
+          <Link href={`/${locale}/register`} className="text-gray-500 hover:underline">
             Create account
           </Link>
         </div>

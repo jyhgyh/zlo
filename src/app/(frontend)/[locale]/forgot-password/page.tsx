@@ -1,27 +1,34 @@
 import Container from "@/components/layout/Container";
+import Link from "next/link";
+import ForgotPasswordForm from "./ForgotPasswordForm";
 
-export default function ForgotPasswordPage() {
+export const metadata = {
+  title: "Forgot Password | Zlata Art",
+  robots: { index: false, follow: false },
+};
+
+type Props = {
+  params: Promise<{ locale: string }>;
+};
+
+export default async function ForgotPasswordPage({ params }: Props) {
+  const { locale } = await params;
+
   return (
     <Container>
       <section className="mx-auto max-w-md py-20">
-        <h1 className="mb-8 text-center text-4xl font-bold">
-          Forgot Password
-        </h1>
+        <h1 className="mb-4 text-center text-4xl font-bold">Forgot Password</h1>
+        <p className="mb-8 text-center text-gray-600">
+          Enter your email address and we will send you a link to reset your password.
+        </p>
 
-        <form className="space-y-4">
-          <input
-            type="email"
-            placeholder="Email"
-            className="w-full rounded-xl border p-3"
-          />
+        <ForgotPasswordForm />
 
-          <button
-            type="submit"
-            className="w-full rounded-xl border px-6 py-3"
-          >
-            Reset Password
-          </button>
-        </form>
+        <div className="mt-6 text-center">
+          <Link href={`/${locale}/login`} className="text-gray-500 hover:underline">
+            Back to Login
+          </Link>
+        </div>
       </section>
     </Container>
   );
