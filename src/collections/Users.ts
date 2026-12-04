@@ -2,12 +2,16 @@ import type { CollectionConfig } from "payload";
 
 export const Users: CollectionConfig = {
   slug: "users",
+  // No GraphQL user mutations can bypass the REST throttling.
+  graphQL: false,
 
   admin: {
     useAsTitle: "email",
     defaultColumns: ["email", "name", "role", "createdAt"],
   },
   auth: {
+    maxLoginAttempts: 5,
+    lockTime: 15 * 60 * 1000,
     forgotPassword: {
       expiration: 60 * 60 * 1000,
       minRequestInterval: 60 * 1000,
@@ -40,7 +44,12 @@ export const Users: CollectionConfig = {
   access: {
     admin: ({ req }) => req.user?.role === "admin",
 
-    create: () => true,
+    // Customer signup is handled by the rate-limited Server Action.
+    // Only administrators may create users directly through Payload REST.
+    create: ({ req }) => req.user?.role === "admin",
+
+    // Prevent users from unlocking someone else's locked account.
+    unlock: ({ req }) => req.user?.role === "admin",
 
     read: ({ req }) => {
       if (req.user?.role === "admin") {

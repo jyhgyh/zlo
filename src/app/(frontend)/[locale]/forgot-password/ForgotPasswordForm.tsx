@@ -24,6 +24,11 @@ export default function ForgotPasswordForm() {
 
       // Do not reveal whether an email address belongs to an account.
       // Payload can respond with a 4xx for an unknown address or a recent request.
+      if (response.status === 429) {
+        setError("Too many requests. Please try again later.");
+        return;
+      }
+
       if (response.status >= 500) {
         throw new Error("Email service temporarily unavailable");
       }

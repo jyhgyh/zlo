@@ -1,4 +1,11 @@
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import {
+  char,
+  index,
+  integer,
+  pgTable,
+  timestamp,
+} from "@payloadcms/db-postgres/drizzle/pg-core";
 import { nodemailerAdapter } from "@payloadcms/email-nodemailer";
 import path from "path";
 import { buildConfig } from "payload";
@@ -60,6 +67,33 @@ export default buildConfig({
   typescript: { outputFile: path.resolve(dirname, "payload-types.ts") },
   db: postgresAdapter({
     pool: { connectionString: process.env.DATABASE_URL || "" },
+
+    // This application-managed rate-limit table is created/used directly by
+    // src/lib/security/rate-limit-store.ts. Include its *existing* structure
+    // in the Drizzle schema, otherwise Payload's development schema push
+    // treats it as an unknown table and offers to DROP it at startup.
+    beforeSchemaInit: [
+      ({ schema }) => ({
+        ...schema,
+        tables: {
+          ...schema.tables,
+          zlata_form_rate_limits: pgTable(
+            "zlata_form_rate_limits",
+            {
+              keyHash: char("key_hash", { length: 64 }).primaryKey(),
+              windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+              attempts: integer("attempts").notNull(),
+              updatedAt: timestamp("updated_at", { withTimezone: true })
+                .notNull()
+                .defaultNow(),
+            },
+            (table) => [
+              index("zlata_form_rate_limits_updated_idx").on(table.updatedAt),
+            ],
+          ) as unknown as (typeof schema.tables)[string],
+        },
+      }),
+    ],
   }),
   sharp,
   plugins: [],

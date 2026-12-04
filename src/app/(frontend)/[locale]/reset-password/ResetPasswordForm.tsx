@@ -38,6 +38,16 @@ export default function ResetPasswordForm({ token, locale }: Props) {
         body: JSON.stringify({ token, password }),
       });
 
+      if (response.status === 429) {
+        setError("Too many attempts. Please try again later.");
+        return;
+      }
+
+      if (response.status >= 500) {
+        setError("Password reset is temporarily unavailable. Please try again later.");
+        return;
+      }
+
       if (!response.ok) {
         setError("This reset link has expired or is invalid. Please request a new one.");
         return;
