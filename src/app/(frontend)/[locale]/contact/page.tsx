@@ -13,12 +13,26 @@ type Props = {
   }>;
 };
 
+function getFormError(error?: string) {
+  switch (error) {
+    case "invalid-fields":
+    case "missing-fields":
+      return "Please check your name, email, subject and message. The message must be between 10 and 5,000 characters.";
+    case "rate-limited":
+      return "Too many messages were sent recently. Please try again in about 15 minutes.";
+    case "temporarily-unavailable":
+      return "We could not receive your message right now. Please try again later.";
+    default:
+      return "";
+  }
+}
+
 export default async function ContactPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const query = await searchParams;
   const settings = await getSiteSettings();
   const isSent = query.sent === "1";
-  const hasError = query.error === "missing-fields";
+  const errorMessage = getFormError(query.error);
 
   // Only public, available physical artworks may be referenced from Shop.
   const slug = typeof query.artwork === "string" && query.artwork.length < 160
@@ -45,25 +59,46 @@ export default async function ContactPage({ params, searchParams }: Props) {
               </div>
             )}
             {isSent && (
-              <div className="mb-6 rounded-xl border p-4 text-green-700">
+              <div role="status" className="mb-6 rounded-xl border p-4 text-green-700">
                 Your message has been sent successfully.
               </div>
             )}
-            {hasError && (
-              <div className="mb-6 rounded-xl border p-4 text-red-700">
-                Please fill in all fields before sending the message.
+            {errorMessage && (
+              <div role="alert" className="mb-6 rounded-xl border p-4 text-red-700">
+                {errorMessage}
               </div>
             )}
             <form action={sendContactMessage} className="space-y-4">
               <input type="hidden" name="locale" value={locale} />
+
+              {/* Honeypot: intentionally not type=hidden, so simplistic bots may fill it. */}
+              <div
+                aria-hidden="true"
+                className="absolute -left-[10000px] top-auto h-px w-px overflow-hidden"
+              >
+                <label htmlFor="contact-website">Leave this field empty</label>
+                <input
+                  id="contact-website"
+                  name="website"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  defaultValue=""
+                />
+              </div>
+
               <input type="text" name="name" placeholder="Your Name"
+                minLength={2} maxLength={100}
                 className="w-full rounded-xl border p-3" required />
               <input type="email" name="email" placeholder="Your Email"
+                maxLength={254}
                 className="w-full rounded-xl border p-3" required />
               <input type="text" name="subject" placeholder="Subject"
+                minLength={3} maxLength={160}
                 defaultValue={painting ? `Painting enquiry: ${painting.title}` : ""}
                 className="w-full rounded-xl border p-3" required />
               <textarea name="message" rows={6} placeholder="Message"
+                minLength={10} maxLength={5000}
                 defaultValue={painting
                   ? `Hello, I am interested in the original painting “${painting.title}”. Could you tell me about its availability and the purchase arrangements?`
                   : ""}

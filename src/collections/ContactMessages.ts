@@ -7,18 +7,15 @@ export const ContactMessages: CollectionConfig = {
     defaultColumns: ["name", "email", "subject", "status", "createdAt"],
   },
   access: {
-    // Visitors can send inquiries. Only the administrator may read or manage them.
-    create: () => true,
+    // Never allow anonymous creation via /api/contact-messages or GraphQL.
+    // The website Server Action validates + rate limits, then uses the Local API.
+    create: ({ req }) => req.user?.role === "admin",
     read: ({ req }) => req.user?.role === "admin",
     update: ({ req }) => req.user?.role === "admin",
     delete: ({ req }) => req.user?.role === "admin",
   },
-  // Notify Zlata on new messages, regardless of whether they were submitted
-  // through the website form or the public Payload REST API.
-  // An SMTP failure never deletes the saved inquiry.
   hooks: {
     beforeChange: [({ data, operation, req }) => {
-      // Public API clients cannot choose a fake processed status on creation.
       if (operation === "create" && req.user?.role !== "admin") {
         return { ...data, status: "new" };
       }
@@ -27,7 +24,6 @@ export const ContactMessages: CollectionConfig = {
     afterChange: [
       async ({ doc, operation, req }) => {
         if (operation !== "create") return doc;
-
         const recipient =
           process.env.CONTACT_NOTIFICATION_EMAIL?.trim() ||
           process.env.SMTP_USER?.trim();

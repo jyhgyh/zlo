@@ -7,20 +7,23 @@ export const Users: CollectionConfig = {
     useAsTitle: "email",
     defaultColumns: ["email", "name", "role", "createdAt"],
   },
-
   auth: {
     forgotPassword: {
       expiration: 60 * 60 * 1000,
       minRequestInterval: 60 * 1000,
       generateEmailSubject: () => "Zlata Art — Reset your password",
-      generateEmailHTML: ({ token }) => {
+      generateEmailHTML: (args) => {
+        const token = args?.token;
+        if (!token) {
+          throw new Error("Missing password reset token");
+        }
+
         // SITE_URL is the public origin, e.g. http://localhost:3000 in development.
         // Set it to the real HTTPS origin before deploying.
         const origin = process.env.SITE_URL || "http://localhost:3000";
         const resetURL = new URL("/en/reset-password", origin);
         resetURL.searchParams.set("token", token);
         const link = resetURL.toString();
-
         return `<!doctype html>
 <html lang="en">
   <head><meta charset="utf-8" /></head>
@@ -34,7 +37,6 @@ export const Users: CollectionConfig = {
       },
     },
   },
-
   access: {
     admin: ({ req }) => req.user?.role === "admin",
 
@@ -59,7 +61,6 @@ export const Users: CollectionConfig = {
       if (req.user?.role === "admin") {
         return true;
       }
-
       if (req.user) {
         return {
           id: {
@@ -70,7 +71,6 @@ export const Users: CollectionConfig = {
 
       return false;
     },
-
     delete: ({ req }) => req.user?.role === "admin",
   },
   fields: [
@@ -103,7 +103,6 @@ export const Users: CollectionConfig = {
       type: "relationship",
       relationTo: "media",
     },
-
     {
       name: "favorites",
       type: "relationship",
